@@ -1,0 +1,42 @@
+# Maintainer: Your Name <you@example.com>
+pkgname=playawake
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Keeps the display awake while any audio is playing"
+arch=('x86_64')
+url="https://github.com/powerbq/playawake"
+license=('MIT')
+depends=('pipewire' 'gcc-libs' 'glibc')
+makedepends=('cargo' 'clang' 'pkgconf')
+options=('!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+    cargo build --frozen --release
+}
+
+package() {
+    cd "$pkgname-$pkgver"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+
+    # XDG autostart for the desktop session (KDE picks this up); not shown as an app launcher.
+    install -Dm644 /dev/stdin "$pkgdir/etc/xdg/autostart/$pkgname.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=playawake
+Comment=Keep the display awake while audio is playing
+Exec=playawake
+Terminal=false
+X-KDE-autostart-phase=2
+EOF
+}
